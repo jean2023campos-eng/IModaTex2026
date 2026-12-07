@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IModaTex 2026</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <!-- Tone.js para melodía ambiental navideña suave -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            brand: {
+              cream: '#FBF9F5',
+              sand: '#F3EFE6',
+              charcoal: '#1A1A1A',
+              red: '#B91C1C',
+              brightRed: '#D92323',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Marcos limpios que respetan las imágenes originales sin deformarlas ni recortarlas */
+    .catalog-photo-frame {
+      background-color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .catalog-photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: transform 0.25s ease;
+    }
+    .catalog-photo-frame:hover .catalog-photo-img {
+      transform: scale(1.02);
+    }
+    /* Capa de estampado superpuesto sobre el polo */
+    .garment-print-overlay {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: 28%;
+      max-height: 30%;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28));
+    }
+    /* Ajuste específico para que corona, árbol y HO HO HO quepan bien al centro del polo sin desbordar */
+    .garment-print-compact {
+      width: 21%;
+      max-height: 26%;
+      top: 48%;
+    }
+    /* En polo claro (Hueso), multiplica el fondo claro de la ilustración si no es PNG transparente */
+    .garment-print-blend-light {
+      mix-blend-mode: multiply;
+    }
+  </style>
+</head>
+<body class="bg-brand-cream text-brand-charcoal font-sans antialiased selection:bg-brand-red selection:text-white">
+
+  <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
+  <header class="sticky top-0 z-40 bg-brand-cream/95 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+      <!-- Marca IModaTex -->
+      <a href="#" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-brand-charcoal text-white flex items-center justify-center font-extrabold text-base sm:text-lg tracking-tighter shadow-xs group-hover:bg-brand-red transition-colors">
+          IM
+        </div>
+        <div class="flex flex-col">
+          <span class="font-extrabold text-lg sm:text-xl tracking-tight leading-none text-brand-charcoal">IModaTex</span>
+          <span class="text-[10px] sm:text-xs font-medium tracking-widest uppercase text-stone-500 mt-0.5">Catálogo Oficial</span>
+        </div>
+      </a>
+
+      <!-- Enlaces rápidos (Desktop) -->
+      <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-stone-600">
+        <a href="#modelos" class="hover:text-brand-charcoal transition-colors">Polos Base</a>
+        <a href="#estampados" class="hover:text-brand-charcoal transition-colors">Estampados Navideños</a>
+        <a href="#guia-tallas" class="hover:text-brand-charcoal transition-colors">Guía de Medidas</a>
+      </nav>
+
+      <!-- Controles de Música + Carrito en Header -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Control de Música Ambiental Navideña -->
+        <div class="flex items-center gap-1.5 bg-white border border-stone-200 rounded-full px-2.5 py-1.5 shadow-2xs">
+          <button
+            type="button"
+            id="music-toggle-btn"
+            onclick="toggleAmbientMusic()"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-brand-red transition-colors px-1.5 py-0.5"
+            title="Activar o pausar melodía navideña suave"
+          >
+            <span id="music-icon" class="text-sm">🔇</span>
+            <span id="music-label" class="hidden sm:inline">Música: Off</span>
+          </button>
+          <input
+            type="range"
+            id="music-volume-slider"
+            min="0"
+            max="100"
+            value="22"
+            oninput="updateAmbientVolume(this.value)"
+            class="hidden md:block w-14 h-1 bg-stone-200 rounded-lg appearance-none cursor-pointer accent-brand-red"
+            title="Volumen ambiental"
+          />
+          <label class="cursor-pointer text-[10px] font-semibold text-stone-400 hover:text-brand-charcoal px-1" title="Cargar archivo MP3 propio (ej. Snowman - Sia)">
+            MP3
+            <input type="file" accept="audio/*" class="hidden" onchange="handleCustomAudioUpload(event)" />
+          </label>
+        </div>
+
+        <button type="button" onclick="toggleCart(true)" class="relative inline-flex items-center gap-2.5 bg-brand-charcoal hover:bg-stone-800 text-white px-4 py-2.5 rounded-full text-sm font-medium transition-all shadow-sm active:scale-95">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+          <span class="hidden sm:inline">Mi Pedido</span>
+          <span id="header-cart-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold bg-brand-brightRed text-white rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Elemento de audio opcional para archivo MP3 -->
+  <audio id="custom-bg-audio" loop preload="none"></audio>
+
+  <!-- HERO DE MARCA (Página 1 del PDF) -->
+  <section class="relative overflow-hidden border-b border-stone-200/80 bg-gradient-to-b from-brand-sand/70 to-brand-cream">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        
+        <!-- Texto Principal -->
+        <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-stone-200 shadow-xs text-xs font-semibold tracking-wider uppercase text-brand-red">
+            <span class="w-2 h-2 rounded-full bg-brand-brightRed animate-pulse"></span>
+            Edición limitada
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-brand-charcoal leading-[1.1]">
+            IModaTex <br/>
+            <span class="font-serif italic font-semibold text-brand-red">Feliz Navidad 2026 </span>
+          </h1>
+
+          <p class="text-base sm:text-xl text-stone-600 max-w-2xl mx-auto lg:mx-0 font-normal">
+            Diseño, comodidad y calidad. Elige tu corte favorito, selecciona tu talla y color en nuestra etiqueta interactiva y personalízalo con nuestros diseños navideños exclusivos.
+          </p>
+
+          <!-- Insignias de Valor del Catálogo -->
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+            <div class="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl border border-stone-200/90 shadow-xs">
+              <span class="w-7 h-7 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm font-bold">✓</span>
+              <span class="text-xs sm:text-sm font-semibold text-stone-800">100% algodón</span>
+            </div>
+            <div class="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl border border-stone-200/90 shadow-xs">
+              <span class="w-7 h-7 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center text-sm font-bold">★</span>
+              <span class="text-xs sm:text-sm font-semibold text-stone-800">Alta durabilidad</span>
+            </div>
+            <div class="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl border border-stone-200/90 shadow-xs">
+              <span class="w-7 h-7 rounded-full bg-rose-50 text-brand-red flex items-center justify-center text-sm font-bold">♥</span>
+              <span class="text-xs sm:text-sm font-semibold text-stone-800">Suave y cómodo</span>
+            </div>
+          </div>
+
+          <div class="pt-3 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+            <a href="#modelos" class="w-full sm:w-auto px-7 py-3.5 rounded-full bg-brand-charcoal hover:bg-stone-800 text-white font-semibold text-sm transition-all shadow-md text-center">
+              Explorar Polos Base
+            </a>
+            <a href="#estampados" class="w-full sm:w-auto px-7 py-3.5 rounded-full bg-white hover:bg-stone-100 text-brand-charcoal border border-stone-300 font-semibold text-sm transition-all text-center">
+              Ver Estampados Navideños
+            </a>
+          </div>
+        </div>
+
+        <!-- Composición Visual Hero (Foto Original de los 3 Polos Apilados del PDF / Canva) -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="relative w-full max-w-md bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-sm">
+            <div class="catalog-photo-frame rounded-2xl border border-stone-100 aspect-[4/4] p-2">
+              <img
+                id="hero-catalog-img"
+                src="./Imagenes/POLOS RP.jpg"
+                data-asset-key="hero"
+                alt="Polos apilados Negro, Rojo Navidad y Hueso IModaTex"
+                class="catalog-photo-img rounded-xl"
+                onerror="this.onerror=null;this.src='https://placehold.co/600x600/7C7D7A/FBF9F5?text=Polos+Apilados+IModaTex';"
+              />
+            </div>
+            <div class="mt-3 flex items-center justify-between px-1 text-xs font-medium text-stone-600">
+              <div class="flex items-center gap-3">
+                <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-full bg-[#D92323] inline-block"></i>Rojo</span>
+                <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-full bg-[#F3EFE6] border border-stone-400 inline-block"></i>Perla</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN PRINCIPAL: CATÁLOGO DE POLOS BASE CON ETIQUETA DE DISEÑO INTEGRADA -->
+  <main id="modelos" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
+    
+    <!-- Encabezado de Sección -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stone-200 pb-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-widest text-brand-red">Paso 1 · Elige tu prenda base</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-brand-charcoal mt-1">Modelos de Catálogo</h2>
+      </div>
+      <p class="text-sm text-stone-600 max-w-md bg-amber-50/80 border border-amber-200/80 px-4 py-2.5 rounded-xl">
+        <strong>Nota:</strong> El catálogo base no incluye estampados, ya que cada prenda es personalizada a elección.
+      </p>
+    </div>
+
+    <!-- Contenedor de Productos -->
+    <div id="products-container" class="space-y-12"></div>
+
+    <!-- SECCIÓN DE ESTAMPADOS NAVIDEÑOS PERSONALIZABLES (Página 4 del PDF) -->
+    <section id="estampados" class="pt-6 scroll-mt-24">
+      <div class="bg-white rounded-3xl border border-stone-200/90 p-6 sm:p-10 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-red">Paso 2 · Personalización</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-brand-charcoal mt-1">Estampados Navideños del Catálogo</h2>
+            <p class="text-sm sm:text-base text-stone-600 mt-1">
+              Cada ilustración navideña conserva su proporción original. Selecciónala para verla en la etiqueta de tu polo o súmala a tu pedido.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-stone-100 text-stone-700">
+              Polo Liso + Estampado : 25.00 PE
+            </span>
+          </div>
+        </div>
+
+        <!-- Grid de los 6 Estampados del PDF -->
+        <div id="prints-gallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- GUÍA DE MEDIDAS COMPACTA -->
+    <section id="guia-tallas" class="scroll-mt-24">
+      <div class="bg-brand-sand/80 rounded-3xl border border-stone-200 p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold text-brand-charcoal">Guía Referencial de Tallas (cm)</h3>
+            <p class="text-xs sm:text-sm text-stone-600">Medidas tomadas con la prenda extendida sobre superficie plana (Ancho de pecho × Largo total).</p>
+          </div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Tolerancia ±1.5 cm</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Tabla Oversize -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80">
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-bold text-sm text-brand-charcoal">Corte OVERSIZE (Jersey 30/1)</span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 font-medium">Hombro caído</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center text-xs">
+              <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
+                <div class="font-extrabold text-sm text-brand-charcoal">S</div>
+                <div class="text-stone-500 mt-1">54 × 70 cm</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
+                <div class="font-extrabold text-sm text-brand-charcoal">M</div>
+                <div class="text-stone-500 mt-1">57 × 72 cm</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
+                <div class="font-extrabold text-sm text-brand-charcoal">L</div>
+                <div class="text-stone-500 mt-1">60 × 74 cm</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
+                <div class="font-extrabold text-sm text-brand-charcoal">XL</div>
+                <div class="text-stone-500 mt-1">63 × 76 cm</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabla Clásico -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80">
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-bold text-sm text-brand-charcoal">Corte CLÁSICO NAVIDEÑO (Jersey 20/1)</span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 font-medium">Regular Fit</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center text-xs">
+              <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
+                <div class="font-extrabold text-sm text-brand-charcoal">S</div>
+                <div class="text-stone-500 mt-1">49 × 68 cm</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
+                <div class="font-extrabold text-sm text-brand-charcoal">M</div>
+                <div class="text-stone-500 mt-1">52 × 70 cm</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
+                <div class="font-extrabold text-sm text-brand-charcoal">L</div>
+                <div class="text-stone-500 mt-1">55 × 72 cm</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
+                <div class="font-extrabold text-sm text-brand-charcoal">XL</div>
+                <div class="text-stone-500 mt-1">58 × 74 cm</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-brand-charcoal text-stone-300 border-t border-stone-800 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="text-center sm:text-left">
+        <span class="font-bold text-white text-lg tracking-tight">IModaTex</span>
+        <p class="text-xs text-stone-400 mt-1">Catálogo de Polos · 100% Algodón Reactivo · Personalización a elección.</p>
+      </div>
+      <div class="text-xs text-stone-400">
+        Pedidos por unidad y al por mayor · Envíos a todo el Perú
+      </div>
+    </div>
+  </footer>
+
+  <!-- BOTÓN FLOTANTE DE CARRITO -->
+  <button type="button" onclick="toggleCart(true)" id="floating-cart-btn" class="fixed bottom-5 right-5 z-40 flex items-center gap-3 bg-brand-brightRed hover:bg-brand-red text-white px-5 py-3.5 rounded-full shadow-xl transition-all active:scale-95">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+    </svg>
+    <span class="font-bold text-sm" id="floating-cart-total">S/ 0.00</span>
+    <span class="bg-white text-brand-brightRed text-xs font-extrabold px-2 py-0.5 rounded-full" id="floating-cart-count">0</span>
+  </button>
+
+  <!-- NOTIFICACIÓN TOAST -->
+  <div id="toast-notification" class="fixed top-20 right-4 z-50 transform translate-x-full opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-brand-charcoal text-white px-4 py-3 rounded-2xl shadow-lg border border-stone-700 flex items-center gap-3 text-sm">
+      <span class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">✓</span>
+      <span id="toast-message">Producto agregado al carrito</span>
+    </div>
+  </div>
+
+  <!-- DRAWER LATERAL DE CARRITO Y CHECKOUT / PAGOS -->
+  <div id="cart-drawer-overlay" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden transition-opacity" onclick="toggleCart(false)"></div>
+  
+  <aside id="cart-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <!-- Header Drawer -->
+    <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-brand-cream">
+      <div class="flex items-center gap-2">
+        <h3 class="font-extrabold text-lg text-brand-charcoal" id="drawer-title">Tu Carrito de Pedido</h3>
+        <span id="drawer-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-brand-charcoal text-white">0</span>
+      </div>
+      <button type="button" onclick="toggleCart(false)" class="p-2 rounded-full hover:bg-stone-200/70 text-stone-600 transition-colors" aria-label="Cerrar">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Vista 1: Lista de Productos en Carrito -->
+    <div id="cart-items-view" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+    <!-- Vista 2: Checkout y Opciones de Pago -->
+    <div id="checkout-view" class="flex-1 overflow-y-auto p-5 space-y-5 hidden">
+      <button type="button" onclick="switchDrawerView('cart')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-brand-charcoal">
+        ← Volver al detalle del carrito
+      </button>
+
+      <div>
+        <h4 class="font-bold text-base text-brand-charcoal">Datos del Cliente</h4>
+        <div class="mt-3 space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Nombre completo *</label>
+            <input type="text" id="customer-name" placeholder="Ej. Camila Mendoza" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-brand-charcoal" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Celular / WhatsApp *</label>
+              <input type="tel" id="customer-phone" placeholder="999 888 777" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-brand-charcoal" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Distrito / Ciudad</label>
+              <input type="text" id="customer-city" placeholder="Lima / Provincia" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-brand-charcoal" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selección de Método de Pago -->
+      <div>
+        <h4 class="font-bold text-base text-brand-charcoal mb-2.5">Elige Método de Pago</h4>
+        <div class="grid grid-cols-2 gap-2.5" id="payment-methods-grid">
+          <button type="button" onclick="selectPaymentMethod('yape')" data-method="yape" class="pay-method-btn active p-3 rounded-xl border-2 border-brand-charcoal bg-purple-50/50 text-left transition-all">
+            <div class="font-bold text-xs text-purple-900">Yape / Plin</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">Pago inmediato QR</div>
+          </button>
+          <button type="button" onclick="selectPaymentMethod('transfer')" data-method="transfer" class="pay-method-btn p-3 rounded-xl border border-stone-200 hover:border-stone-400 text-left transition-all">
+            <div class="font-bold text-xs text-brand-charcoal">Transferencia</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">BCP · Interbank · BBVA</div>
+          </button>
+          <button type="button" onclick="selectPaymentMethod('card')" data-method="card" class="pay-method-btn p-3 rounded-xl border border-stone-200 hover:border-stone-400 text-left transition-all">
+            <div class="font-bold text-xs text-brand-charcoal">Tarjeta Crédito/Débito</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">Visa · Mastercard</div>
+          </button>
+          <button type="button" onclick="selectPaymentMethod('whatsapp')" data-method="whatsapp" class="pay-method-btn p-3 rounded-xl border border-stone-200 hover:border-stone-400 text-left transition-all">
+            <div class="font-bold text-xs text-emerald-800">Contraentrega / WA</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">Coordinar pedido directo</div>
+          </button>
+        </div>
+
+        <div id="payment-details-box" class="mt-3 p-4 rounded-2xl bg-stone-50 border border-stone-200 text-xs space-y-2"></div>
+      </div>
+
+      <!-- Resumen Final Compacto -->
+      <div class="p-3.5 rounded-2xl bg-brand-sand/70 border border-stone-200 flex items-center justify-between">
+        <span class="text-xs font-semibold text-stone-700">Total a pagar:</span>
+        <span class="text-lg font-extrabold text-brand-charcoal" id="checkout-total-display">S/ 0.00</span>
+      </div>
+    </div>
+
+    <!-- Vista 3: Confirmación de Pedido Generado -->
+    <div id="confirmation-view" class="flex-1 overflow-y-auto p-6 text-center space-y-4 hidden">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-3xl font-bold">
+        ✓
+      </div>
+      <h4 class="text-xl font-extrabold text-brand-charcoal">¡Pedido Registrado!</h4>
+      <p class="text-xs text-stone-600">
+        Hemos generado el resumen oficial de tu pedido <strong>IModaTex</strong>. Puedes copiarlo o enviarlo directamente para confirmar tu producción.
+      </p>
+      <div id="order-receipt-box" class="text-left bg-stone-50 p-4 rounded-2xl border border-stone-200 text-xs font-mono whitespace-pre-wrap text-stone-700 max-h-56 overflow-y-auto"></div>
+      <div class="flex flex-col gap-2 pt-2">
+        <button type="button" onclick="copyOrderSummary()" class="w-full py-3 rounded-xl bg-brand-charcoal text-white font-semibold text-xs hover:bg-stone-800 transition-colors">
+          Copiar Resumen del Pedido
+        </button>
+        <button type="button" onclick="resetAfterOrder()" class="w-full py-2.5 rounded-xl border border-stone-300 text-stone-700 font-semibold text-xs hover:bg-stone-100 transition-colors">
+          Seguir explorando el catálogo
+        </button>
+      </div>
+    </div>
+
+    <!-- Footer Fijo del Drawer -->
+    <div id="cart-footer" class="p-5 border-t border-stone-200 bg-brand-cream space-y-3">
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-stone-600 font-medium">Subtotal estimado:</span>
+        <span class="text-xl font-extrabold text-brand-charcoal" id="drawer-subtotal">S/ 0.00</span>
+      </div>
+      <button type="button" id="drawer-action-btn" onclick="proceedToCheckout()" class="w-full py-3.5 rounded-full bg-brand-brightRed hover:bg-brand-red text-white font-bold text-sm transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed">
+        Continuar con el Pago
+      </button>
+    </div>
+  </aside>
+
+  <!-- JAVASCRIPT DE LÓGICA DEL CATÁLOGO, FOTOS ORIGINALES, CARRITO, PAGOS Y MÚSICA -->
+  <script>
+    const COLORS = [
+      { id: 'rojo', name: 'Rojo', hex: '#D92323', shade: '#991B1B', textLight: true },
+      { id: 'hueso', name: 'Perla', hex: '#F3EFE6', shade: '#DCD6C8', textLight: false },
+    ];
+
+    const SIZES = ['S', 'M', 'L', 'XL'];
+
+    const HOLIDAY_PRINTS = [
+      {
+        id: 'puppies',
+        name: 'Perritos Navideños',
+        tag: 'Página 4 · Diseño 01',
+        price: 0,
+        description: 'Ilustración Golden Retriever con gorro de Santa, corona y suéter festivo.',
+        image: './Imagenes/Goldens.png'
+      },
+      {
+        id: 'snowmen',
+        name: 'Trío de Muñecos de Nieve',
+        tag: 'Página 4 · Diseño 02',
+        price: 0,
+        description: 'Tres muñecos de nieve sonrientes con gorros tejidos, bufandas y cardenal rojo.',
+        image: './Imagenes/MuñeNieve.png'
+      },
+      {
+        id: 'gingerbread',
+        name: 'Villa Dulce y Jengibre',
+        tag: 'Página 4 · Diseño 03',
+        price: 0,
+        description: 'Casita de jengibre, galleta, bastón de caramelo, taza de chocolate y luna dorada.',
+        image: './Imagenes/Galleta.png'
+      },
+      {
+        id: 'wreath',
+        name: 'Corona Navideña con Esfera',
+        tag: 'Página 4 · Diseño 04',
+        price: 0,
+        description: 'Corona de pino y piñas con lazo champagne dorado y esfera nevada central.',
+        image: './Imagenes/Corona.png'
+      },
+      {
+        id: 'tree',
+        name: 'Árbol de Navidad Clásico',
+        tag: 'Página 4 · Diseño 05',
+        price: 0,
+        description: 'Pino navideño decorado con estrella dorada, lazos negros, cascanueces y regalos.',
+        image: './Imagenes/Arbol navideño.png'
+      },
+      {
+        id: 'hohoho',
+        name: 'Tipografía HO HO HO',
+        tag: 'Página 4 · Diseño 06',
+        price: 0,
+        description: 'Letras burdeos elegantes decoradas con bastón de caramelo, esfera y lazos satinados.',
+        image: './Imagenes/HOHOHO.png'
+      }
+    ];
+
+    const PRODUCTS = [
+      {
+        id: 'oversize',
+        name: 'Polo Oversize',
+        badge: 'Página 2 · Corte Holgado',
+        fabric: 'Jersey 30/1 (100% algodón reactivo)',
+        fitLabel: 'Corte holgado · Caída natural',
+        description: 'Fresco, ligero y de tacto ultrasuave, ideal para un estilo urbano y de uso diario que se adapta al ritmo de los más jóvenes. Corte holgado, cómodo y con caída natural.',
+        basePrice: 25.00,
+        selectedColor: 'rojo',
+        selectedSize: 'M',
+        selectedPrint: 'none',
+        photosByColor: {
+          rojo: './Imagenes/POLO OVER ROJO.png',
+          hueso: './Imagenes/POLO OVER BLANCO.png',
+        }
+      },
+      {
+        id: 'clasico',
+        name: 'Polo Clásico Navideño',
+        badge: 'Página 3 · Corte Clásico',
+        fabric: 'Jersey 20/1 (100% algodón reactivo)',
+        fitLabel: 'Corte clásico · Versátil',
+        description: 'Mayor durabilidad y mejor estructura, ideal para uso diario y encuentros de temporada en jóvenes y adultos. Corte clásico y versátil.',
+        basePrice: 25.00,
+        selectedColor: 'hueso',
+        selectedSize: 'M',
+        selectedPrint: 'none',
+        photosByColor: {
+          rojo: './Imagenes/POLO CLASIC ROJO.png',
+          hueso: './Imagenes/POLO CLASIC BLANCO.png',
+        }
+      }
+    ];
+
+    let cart = [];
+    let currentPaymentMethod = 'yape';
+
+    function renderGarmentPhoto(product) {
+      const colorObj = COLORS.find(c => c.id === product.selectedColor) || COLORS[0];
+      const photoUrl = product.photosByColor[product.selectedColor] || product.photosByColor.rojo;
+      const printObj = HOLIDAY_PRINTS.find(p => p.id === product.selectedPrint);
+      const hasPrint = Boolean(printObj);
+      const blendClass = product.selectedColor === 'hueso' ? 'garment-print-blend-light' : '';
+      const compactPrintIds = ['wreath', 'tree', 'hohoho'];
+      const sizeClass = hasPrint && compactPrintIds.includes(printObj.id) ? 'garment-print-compact' : '';
+
+      return `
+        <div class="w-full space-y-3">
+          <div class="catalog-photo-frame relative w-full aspect-square max-w-[340px] mx-auto rounded-2xl border border-stone-200/90 p-3 shadow-xs">
+            <img
+              src="${photoUrl}"
+              alt="${product.name} - ${colorObj.name}"
+              class="catalog-photo-img rounded-xl relative z-10"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x600/FFFFFF/18181B?text=${encodeURIComponent(product.name + ' - ' + colorObj.name)}';"
+            />
+            ${hasPrint ? `
+              <img
+                src="${printObj.image}"
+                alt="Vista previa ${printObj.name}"
+                class="garment-print-overlay ${sizeClass} ${blendClass} rounded-md"
+                onerror="this.onerror=null;this.src='https://placehold.co/320x220/F6F3EC/7C2D12?text=${encodeURIComponent(printObj.name)}';"
+              />
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProducts() {
+      const container = document.getElementById('products-container');
+      if (!container) return;
+      container.innerHTML = PRODUCTS.map((product, index) => {
+        const currentColor = COLORS.find(c => c.id === product.selectedColor) || COLORS[0];
+        const currentPrint = HOLIDAY_PRINTS.find(p => p.id === product.selectedPrint) || HOLIDAY_PRINTS[0];
+        const unitPrice = product.basePrice + currentPrint.price;
+
+        return `
+          <article class="bg-white rounded-3xl border border-stone-200/90 shadow-xs overflow-hidden transition-all hover:shadow-md">
+            <div class="grid grid-cols-1 lg:grid-cols-12">
+              <div class="lg:col-span-5 bg-gradient-to-br from-stone-100/90 via-brand-sand/40 to-stone-100 p-6 sm:p-8 flex flex-col justify-between relative border-b lg:border-b-0 lg:border-r border-stone-200/80">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="px-3 py-1 rounded-full bg-brand-charcoal text-white text-[11px] font-bold tracking-wider uppercase">
+                    Modelo 0${index + 1} · ${product.badge}
+                  </span>
+                  <span class="text-xs font-semibold text-stone-500">${product.fitLabel}</span>
+                </div>
+
+                <div class="my-auto flex items-center justify-center">
+                  ${renderGarmentPhoto(product)}
+                </div>
+
+                <div class="mt-4 bg-white/95 rounded-2xl p-3 border border-stone-200/80 flex items-center justify-between text-xs">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-full border border-stone-400" style="background-color: ${currentColor.hex}"></span>
+                    <span class="font-semibold text-stone-800">${currentColor.name}</span>
+                    <span class="text-stone-300">|</span>
+                    <span class="font-bold text-brand-charcoal">Talla ${product.selectedSize}</span>
+                  </div>
+                  <span class="text-[11px] font-medium text-brand-red truncate max-w-[140px]">
+                    ${currentPrint.name}
+                  </span>
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between space-y-6">
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-red bg-red-50 px-3 py-1 rounded-lg">
+                      🧵 ${product.fabric}
+                    </span>
+                    <div class="text-right">
+                      <span class="text-[11px] uppercase tracking-wider text-stone-400 block">Precio</span>
+                      <span class="text-2xl sm:text-3xl font-extrabold text-brand-charcoal">S/ ${unitPrice.toFixed(2)}</span>
+                    </div>
+                  </div>
+
+                  <h3 class="text-2xl sm:text-3xl font-extrabold text-brand-charcoal tracking-tight">
+                    ${product.name}
+                  </h3>
+                  <p class="text-sm sm:text-base text-stone-600 mt-2 leading-relaxed">
+                    ${product.description}
+                  </p>
+                </div>
+
+                <div class="bg-brand-cream rounded-2xl border-2 border-dashed border-stone-300 p-4 sm:p-5 space-y-5 relative">
+                  <div class="flex items-center justify-between border-b border-stone-200 pb-2.5">
+                    <span class="text-[11px] font-extrabold uppercase tracking-[0.15em] text-stone-500 flex items-center gap-1.5">
+                      🏷️ Etiqueta de Especificación · IModaTex
+                    </span>
+                    <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Stock Disponible</span>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-2.5">
+                      <span class="font-bold uppercase tracking-wider text-stone-500">Color Seleccionado:</span>
+                      <span class="font-bold text-brand-charcoal text-sm">${currentColor.name}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                      ${COLORS.map(c => {
+                        const isSelected = c.id === product.selectedColor;
+                        return `
+                          <button type="button"
+                            onclick="updateProductColor('${product.id}', '${c.id}')"
+                            class="group flex items-center gap-2.5 px-3.5 py-2 rounded-xl border transition-all ${isSelected ? 'border-brand-charcoal bg-white shadow-xs ring-1 ring-brand-charcoal' : 'border-stone-200 bg-white/60 hover:bg-white'}">
+                            <span class="w-5 h-5 rounded-full border border-stone-400 shrink-0 transition-transform group-hover:scale-110" style="background-color: ${c.hex}"></span>
+                            <span class="text-xs font-semibold ${isSelected ? 'text-brand-charcoal' : 'text-stone-600'}">${c.name}</span>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-2.5">
+                      <span class="font-bold uppercase tracking-wider text-stone-500">Talla:</span>
+                      <a href="#guia-tallas" class="text-brand-red hover:underline font-semibold">Ver medidas en cm →</a>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2.5">
+                      ${SIZES.map(size => {
+                        const isSelected = size === product.selectedSize;
+                        return `
+                          <button type="button"
+                            onclick="updateProductSize('${product.id}', '${size}')"
+                            class="py-2.5 rounded-xl font-extrabold text-sm border transition-all ${isSelected ? 'bg-brand-charcoal text-white border-brand-charcoal shadow-xs' : 'bg-white text-stone-700 border-stone-200 hover:border-stone-400'}">
+                            ${size}
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-2">
+                      <span class="font-bold uppercase tracking-wider text-stone-500">Estampado Personalizado:</span>
+                      <span class="text-[11px] text-stone-500">${currentPrint.price > 0 ? '+S/ 10.00' : 'Incluido en base'}</span>
+                    </div>
+                    <select onchange="updateProductPrint('${product.id}', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs sm:text-sm font-semibold text-brand-charcoal focus:outline-none focus:border-brand-charcoal">
+                      ${HOLIDAY_PRINTS.map(p => `
+                        <option value="${p.id}" ${p.id === product.selectedPrint ? 'selected' : ''}>
+                          ${p.name} ${p.price > 0 ? '(+S/ ' + p.price.toFixed(2) + ')' : '(S/ 0.00)'}
+                        </option>
+                      `).join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="pt-2 flex flex-col sm:flex-row items-center gap-3">
+                  <button type="button" onclick="addToCart('${product.id}')" class="w-full py-3.5 px-6 rounded-2xl bg-brand-brightRed hover:bg-brand-red text-white font-bold text-sm sm:text-base transition-all shadow-md active:scale-[0.99] flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>Agregar al Carrito · S/ ${unitPrice.toFixed(2)}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderPrintsGallery() {
+      const gallery = document.getElementById('prints-gallery');
+      if (!gallery) return;
+      const designs = HOLIDAY_PRINTS.filter(p => p.id !== 'none');
+
+      gallery.innerHTML = designs.map((print) => `
+        <div class="group rounded-2xl border border-stone-200 bg-brand-cream/60 hover:bg-white p-5 transition-all hover:shadow-md flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-100 text-brand-red">
+                ${print.tag}
+              </span>
+              <span class="text-xs font-bold text-stone-600">+S/ ${print.price.toFixed(2)}</span>
+            </div>
+
+            <div class="catalog-photo-frame h-36 rounded-xl border border-stone-200/80 p-2 mb-4 relative">
+              <img
+                src="${print.image}"
+                alt="${print.name}"
+                class="catalog-photo-img"
+                onerror="this.onerror=null;this.src='https://placehold.co/480x320/F6F3EC/881337?text=${encodeURIComponent(print.name)}';"
+              />
+            </div>
+
+            <h4 class="font-bold text-base text-brand-charcoal">${print.name}</h4>
+            <p class="text-xs text-stone-600 mt-1 leading-relaxed">${print.description}</p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-stone-200/80 flex items-center justify-between gap-2">
+            <button type="button" onclick="applyPrintToAll('${print.id}')" class="w-full py-2.5 px-3 rounded-xl bg-brand-charcoal hover:bg-brand-red text-white text-xs font-semibold transition-colors">
+              Seleccionar en Etiqueta ↑
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function promptPrintPhotoUrl(printId) {
+      const printObj = HOLIDAY_PRINTS.find(p => p.id === printId);
+      if (!printObj) return;
+      const newUrl = window.prompt(`Pega la URL de la imagen para "${printObj.name}":`, printObj.image);
+      if (newUrl && newUrl.trim()) {
+        printObj.image = newUrl.trim();
+        renderPrintsGallery();
+        showToast(`Imagen actualizada para "${printObj.name}"`);
+      }
+    }
+
+    function updateProductColor(productId, colorId) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (prod) {
+        prod.selectedColor = colorId;
+        renderProducts();
+      }
+    }
+
+    function updateProductSize(productId, size) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (prod) {
+        prod.selectedSize = size;
+        renderProducts();
+      }
+    }
+
+    function updateProductPrint(productId, printId) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (prod) {
+        prod.selectedPrint = printId;
+        renderProducts();
+      }
+    }
+
+    function applyPrintToAll(printId) {
+      PRODUCTS.forEach(p => p.selectedPrint = printId);
+      renderProducts();
+      const printObj = HOLIDAY_PRINTS.find(p => p.id === printId);
+      showToast(`Estampado "${printObj.name}" aplicado a la vista previa`);
+      document.getElementById('modelos').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function addToCart(productId) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      const colorObj = COLORS.find(c => c.id === prod.selectedColor);
+      const printObj = HOLIDAY_PRINTS.find(p => p.id === prod.selectedPrint);
+      const unitPrice = prod.basePrice + printObj.price;
+
+      const itemKey = `${prod.id}-${colorObj.id}-${prod.selectedSize}-${printObj.id}`;
+      const existing = cart.find(item => item.key === itemKey);
+
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          key: itemKey,
+          productName: prod.name,
+          fabric: prod.fabric,
+          colorName: colorObj.name,
+          colorHex: colorObj.hex,
+          size: prod.selectedSize,
+          printName: printObj.name,
+          unitPrice: unitPrice,
+          qty: 1
+        });
+      }
+
+      updateCartUI();
+      showToast(`Agregado: ${prod.name} (${colorObj.name}, Talla ${prod.selectedSize})`);
+    }
+
+    function changeQty(key, delta) {
+      const idx = cart.findIndex(item => item.key === key);
+      if (idx === -1) return;
+
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) {
+        cart.splice(idx, 1);
+      }
+      updateCartUI();
+    }
+
+    function removeCartItem(key) {
+      cart = cart.filter(item => item.key !== key);
+      updateCartUI();
+    }
+
+    function getCartTotals() {
+      const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
+      const totalAmount = cart.reduce((acc, item) => acc + (item.unitPrice * item.qty), 0);
+      return { totalItems, totalAmount };
+    }
+
+    function updateCartUI() {
+      const { totalItems, totalAmount } = getCartTotals();
+
+      document.getElementById('header-cart-count').textContent = totalItems;
+      document.getElementById('floating-cart-count').textContent = totalItems;
+      document.getElementById('floating-cart-total').textContent = `S/ ${totalAmount.toFixed(2)}`;
+      document.getElementById('drawer-badge').textContent = totalItems;
+      document.getElementById('drawer-subtotal').textContent = `S/ ${totalAmount.toFixed(2)}`;
+      document.getElementById('checkout-total-display').textContent = `S/ ${totalAmount.toFixed(2)}`;
+
+      const actionBtn = document.getElementById('drawer-action-btn');
+      actionBtn.disabled = totalItems === 0;
+
+      const listContainer = document.getElementById('cart-items-view');
+      if (cart.length === 0) {
+        listContainer.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 px-4">
+            <div class="w-16 h-16 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-2xl mb-3">🛍️</div>
+            <h4 class="font-bold text-stone-800">Tu carrito está vacío</h4>
+            <p class="text-xs text-stone-500 mt-1 max-w-xs">Selecciona el modelo, color y talla de tu polo favorito en el catálogo para comenzar tu pedido.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = cart.map(item => `
+        <div class="p-4 rounded-2xl border border-stone-200 bg-brand-cream/50 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h5 class="font-bold text-sm text-brand-charcoal">${item.productName}</h5>
+              <p class="text-[11px] text-stone-500">${item.fabric}</p>
+            </div>
+            <button type="button" onclick="removeCartItem('${item.key}')" class="text-stone-400 hover:text-brand-red text-xs font-semibold" title="Eliminar">
+              Eliminar
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-stone-200 font-medium">
+              <i class="w-2.5 h-2.5 rounded-full border border-stone-400 inline-block" style="background:${item.colorHex}"></i>
+              ${item.colorName}
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 font-bold">
+              Talla ${item.size}
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-red-50 text-brand-red font-medium">
+              ${item.printName}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-stone-200/80">
+            <div class="inline-flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden">
+              <button type="button" onclick="changeQty('${item.key}', -1)" class="px-3 py-1 text-sm font-bold hover:bg-stone-100">−</button>
+              <span class="px-3 py-1 text-xs font-extrabold">${item.qty}</span>
+              <button type="button" onclick="changeQty('${item.key}', 1)" class="px-3 py-1 text-sm font-bold hover:bg-stone-100">+</button>
+            </div>
+            <span class="font-extrabold text-sm text-brand-charcoal">S/ ${(item.unitPrice * item.qty).toFixed(2)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleCart(open) {
+      const overlay = document.getElementById('cart-drawer-overlay');
+      const drawer = document.getElementById('cart-drawer');
+
+      if (open) {
+        overlay.classList.remove('hidden');
+        setTimeout(() => drawer.classList.remove('translate-x-full'), 10);
+        switchDrawerView('cart');
+      } else {
+        drawer.classList.add('translate-x-full');
+        setTimeout(() => overlay.classList.add('hidden'), 300);
+      }
+    }
+
+    function switchDrawerView(view) {
+      const cartView = document.getElementById('cart-items-view');
+      const checkoutView = document.getElementById('checkout-view');
+      const confirmView = document.getElementById('confirmation-view');
+      const footer = document.getElementById('cart-footer');
+      const title = document.getElementById('drawer-title');
+      const actionBtn = document.getElementById('drawer-action-btn');
+
+      cartView.classList.add('hidden');
+      checkoutView.classList.add('hidden');
+      confirmView.classList.add('hidden');
+      footer.classList.remove('hidden');
+
+      if (view === 'cart') {
+        cartView.classList.remove('hidden');
+        title.textContent = 'Tu Carrito de Pedido';
+        actionBtn.textContent = 'Continuar con el Pago';
+        actionBtn.onclick = () => switchDrawerView('checkout');
+      } else if (view === 'checkout') {
+        checkoutView.classList.remove('hidden');
+        title.textContent = 'Finalizar y Pagar';
+        actionBtn.textContent = 'Confirmar Pedido';
+        actionBtn.onclick = confirmOrder;
+        selectPaymentMethod(currentPaymentMethod);
+      } else if (view === 'confirm') {
+        confirmView.classList.remove('hidden');
+        footer.classList.add('hidden');
+        title.textContent = 'Comprobante de Pedido';
+      }
+    }
+
+    function proceedToCheckout() {
+      if (cart.length === 0) return;
+      switchDrawerView('checkout');
+    }
+
+    function selectPaymentMethod(method) {
+      currentPaymentMethod = method;
+      document.querySelectorAll('.pay-method-btn').forEach(btn => {
+        if (btn.dataset.method === method) {
+          btn.classList.add('border-2', 'border-brand-charcoal', 'bg-stone-100');
+          btn.classList.remove('border', 'border-stone-200');
+        } else {
+          btn.classList.remove('border-2', 'border-brand-charcoal', 'bg-stone-100');
+          btn.classList.add('border', 'border-stone-200');
+        }
+      });
+
+      const box = document.getElementById('payment-details-box');
+      if (method === 'yape') {
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-purple-900">Yape / Plin IModaTex</span>
+            <button type="button" onclick="copyText('987654321', 'Número Yape/Plin copiado')" class="px-2.5 py-1 rounded-lg bg-purple-700 text-white font-semibold text-[11px]">Copiar número</button>
+          </div>
+          <p class="text-stone-600">Número oficial: <strong class="text-brand-charcoal">987 654 321</strong> (Titular: IModaTex Perú SAC)</p>
+          <p class="text-[11px] text-stone-500">Adjunta tu captura al confirmar el pedido para iniciar el estampado.</p>
+        `;
+      } else if (method === 'transfer') {
+        box.innerHTML = `
+          <div class="font-bold text-brand-charcoal">Cuentas Bancarias Corrientes (Soles)</div>
+          <div class="space-y-1 text-stone-700">
+            <p>• <strong>BCP:</strong> 191-9876543-0-12</p>
+            <p>• <strong>Interbank:</strong> 200-3001234567</p>
+            <p>• <strong>CCI:</strong> 00219100987654301254</p>
+          </div>
+        `;
+      } else if (method === 'card') {
+        box.innerHTML = `
+          <div class="font-bold text-brand-charcoal mb-2">Pago con Tarjeta (Visa / Mastercard)</div>
+          <div class="space-y-2">
+            <input type="text" placeholder="Número de tarjeta (•••• •••• •••• ••••)" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs" />
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" placeholder="MM/AA" class="px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs" />
+              <input type="text" placeholder="CVV" class="px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs" />
+            </div>
+          </div>
+        `;
+      } else if (method === 'whatsapp') {
+        box.innerHTML = `
+          <div class="font-bold text-emerald-800">Coordinación Directa / Contraentrega</div>
+          <p class="text-stone-600">Ideal para pedidos personalizados o compras por mayor. Generaremos el detalle exacto de tallas, colores y estampados listo para enviar a nuestro asesor.</p>
+        `;
+      }
+    }
+
+    function confirmOrder() {
+      const name = document.getElementById('customer-name').value.trim() || 'Cliente IModaTex';
+      const phone = document.getElementById('customer-phone').value.trim() || 'No especificado';
+      const city = document.getElementById('customer-city').value.trim() || 'Perú';
+      const { totalAmount } = getCartTotals();
+
+      const methodLabels = {
+        yape: 'Yape / Plin',
+        transfer: 'Transferencia Bancaria',
+        card: 'Tarjeta Crédito / Débito',
+        whatsapp: 'Contraentrega / Coordinación directa'
+      };
+
+      const lines = cart.map((item, i) => 
+        `${i + 1}. ${item.productName} | Color: ${item.colorName} | Talla: ${item.size} | Diseño: ${item.printName} | Cant: ${item.qty} -> S/ ${(item.unitPrice * item.qty).toFixed(2)}`
+      ).join('\n');
+
+      const receipt = `PEDIDO IModaTex — CATÁLOGO DE POLOS\n` +
+        `----------------------------------------\n` +
+        `Cliente: ${name}\n` +
+        `Teléfono: ${phone} (${city})\n` +
+        `Método de pago: ${methodLabels[currentPaymentMethod]}\n` +
+        `----------------------------------------\n` +
+        `${lines}\n` +
+        `----------------------------------------\n` +
+        `TOTAL: S/ ${totalAmount.toFixed(2)}`;
+
+      document.getElementById('order-receipt-box').textContent = receipt;
+      switchDrawerView('confirm');
+    }
+
+    function copyOrderSummary() {
+      const text = document.getElementById('order-receipt-box').textContent;
+      copyText(text, 'Resumen de pedido copiado al portapapeles');
+    }
+
+    function resetAfterOrder() {
+      cart = [];
+      updateCartUI();
+      toggleCart(false);
+    }
+
+    function copyText(text, successMsg) {
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('translate-x-full', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-x-full', 'opacity-0');
+      }, 2800);
+    }
+
+    // Música ambiental navideña en sonido bajito
+    let isMusicPlaying = false;
+    let ambientSynth = null;
+    let ambientLoop = null;
+    let usingCustomMp3 = false;
+
+    async function toggleAmbientMusic() {
+      const btnLabel = document.getElementById('music-label');
+      const btnIcon = document.getElementById('music-icon');
+      const slider = document.getElementById('music-volume-slider');
+      const audioEl = document.getElementById('custom-bg-audio');
+
+      if (isMusicPlaying) {
+        if (usingCustomMp3) {
+          audioEl.pause();
+        } else if (typeof Tone !== 'undefined') {
+          Tone.Transport.pause();
+        }
+        isMusicPlaying = false;
+        btnIcon.textContent = '🔇';
+        btnLabel.textContent = 'Música: Off';
+        return;
+      }
+
+      if (usingCustomMp3 && audioEl.src) {
+        audioEl.volume = (Number(slider.value) || 22) / 100;
+        await audioEl.play();
+        isMusicPlaying = true;
+        btnIcon.textContent = '🎵';
+        btnLabel.textContent = 'Snow (MP3)';
+        showToast('Reproduciendo canción en volumen suave');
+        return;
+      }
+
+      if (typeof Tone === 'undefined') {
+        showToast('Carga tu archivo MP3 en el botón "MP3" de arriba');
+        return;
+      }
+
+      await Tone.start();
+
+      if (!ambientSynth) {
+        ambientSynth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'sine' },
+          envelope: {
+            attack: 0.08,
+            decay: 0.4,
+            sustain: 0.25,
+            release: 1.4
+          }
+        }).toDestination();
+
+        updateAmbientVolume(slider.value);
+
+        const melodyNotes = [
+          { time: '0:0:0', note: ['C4', 'E4', 'G4'], dur: '4n' },
+          { time: '0:1:2', note: 'E5', dur: '8n' },
+          { time: '0:2:0', note: 'D5', dur: '4n' },
+          { time: '0:3:2', note: 'C5', dur: '8n' },
+          { time: '1:0:0', note: ['A3', 'C4', 'E4'], dur: '4n' },
+          { time: '1:1:2', note: 'C5', dur: '8n' },
+          { time: '1:2:0', note: 'B4', dur: '4n' },
+          { time: '1:3:2', note: 'A4', dur: '8n' },
+          { time: '2:0:0', note: ['F3', 'A3', 'C4'], dur: '4n' },
+          { time: '2:1:2', note: 'A4', dur: '8n' },
+          { time: '2:2:0', note: 'G4', dur: '4n' },
+          { time: '2:3:2', note: 'E4', dur: '8n' },
+          { time: '3:0:0', note: ['G3', 'B3', 'D4'], dur: '2n' },
+          { time: '3:2:2', note: 'D4', dur: '8n' }
+        ];
+
+        Tone.Transport.bpm.value = 76;
+        ambientLoop = new Tone.Part((time, value) => {
+          ambientSynth.triggerAttackRelease(value.note, value.dur, time);
+        }, melodyNotes);
+
+        ambientLoop.loop = true;
+        ambientLoop.loopEnd = '4m';
+        ambientLoop.start(0);
+      }
+
+      Tone.Transport.start();
+      isMusicPlaying = true;
+      btnIcon.textContent = '❄️';
+      btnLabel.textContent = 'Snow (Suave)';
+      showToast('Melodía navideña activada en volumen bajo');
+    }
+
+    function updateAmbientVolume(val) {
+      const numeric = Number(val);
+      const audioEl = document.getElementById('custom-bg-audio');
+      if (audioEl) {
+        audioEl.volume = Math.max(0, Math.min(1, numeric / 100));
+      }
+      if (ambientSynth) {
+        if (numeric <= 0) {
+          ambientSynth.volume.value = -60;
+        } else {
+          ambientSynth.volume.value = -42 + (numeric / 100) * 28;
+        }
+      }
+    }
+
+    function handleCustomAudioUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const audioEl = document.getElementById('custom-bg-audio');
+      const slider = document.getElementById('music-volume-slider');
+      const btnIcon = document.getElementById('music-icon');
+      const btnLabel = document.getElementById('music-label');
+
+      if (typeof Tone !== 'undefined' && isMusicPlaying && !usingCustomMp3) {
+        Tone.Transport.pause();
+      }
+
+      const objectUrl = URL.createObjectURL(file);
+      audioEl.src = objectUrl;
+      audioEl.volume = (Number(slider.value) || 22) / 100;
+      usingCustomMp3 = true;
+
+      audioEl.play().then(() => {
+        isMusicPlaying = true;
+        btnIcon.textContent = '🎵';
+        btnLabel.textContent = 'Snow (MP3)';
+        showToast(`Sonando "${file.name}" en volumen bajito`);
+      }).catch(() => {
+        isMusicPlaying = false;
+        showToast('Archivo cargado. Presiona el botón de música para reproducir.');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderProducts();
+      renderPrintsGallery();
+      updateCartUI();
+    });
+  </script>
+</body>
+</html>
